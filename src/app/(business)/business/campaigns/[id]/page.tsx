@@ -109,12 +109,15 @@ export default function CampaignDetailsPage() {
         fetchDetails()
     }, [campaignId, loadInvites])
 
-    const loadVerification = useCallback(async () => {
+    const loadVerification = useCallback(async (): Promise<BusinessVerification | null> => {
         try {
             // GET /businesses/verification
-            setVerification(await fetchBusinessVerification())
+            const v = await fetchBusinessVerification()
+            setVerification(v)
+            return v
         } catch (err) {
             console.error("Failed to load business verification", err)
+            return null
         }
     }, [])
 
@@ -134,8 +137,9 @@ export default function CampaignDetailsPage() {
             // 409 business_not_verified: the status we loaded was stale or
             // missing. Ask for the registration details.
             if (await isBusinessNotVerified(res)) {
-                await loadVerification()
-                setVerifyOpen(true)
+                // Details already under review: the page now says so, and
+                // they aren't collected a second time.
+                if ((await loadVerification())?.status !== "PENDING") setVerifyOpen(true)
                 return
             }
             if (!res.ok) throw await toError(res)
@@ -149,6 +153,9 @@ export default function CampaignDetailsPage() {
 
     const handleLaunch = async () => {
         if (!campaignId) return;
+
+        // Details already under review: don't collect them a second time.
+        if (verification?.status === "PENDING") return
 
         // First launch of an unverified business: collect its registration
         // details instead of letting the API refuse.
@@ -165,7 +172,8 @@ export default function CampaignDetailsPage() {
         if (v.status === "VERIFIED") {
             await launch()
         } else {
-            toast.success("Details submitted. You can launch once they're approved.")
+            // The API launches this campaign when an admin approves (M36).
+            toast.success(`Details submitted. ${campaign?.title ?? "Your campaign"} will go live as soon as they're approved.`)
         }
     }
 
@@ -211,6 +219,13 @@ export default function CampaignDetailsPage() {
         )
     }
 
+    // Under review. The API launches the campaign that asked for verification
+    // once an admin approves (M36). An older API may not say which campaign
+    // that was; then assume it was this one, since its Launch is what asks.
+    const pending = verification?.status === "PENDING"
+    const goesLiveOnApproval = pending &&
+        (verification?.campaign_id == null || verification.campaign_id === campaignId)
+
     return (
         <div className="w-full max-w-4xl mx-auto flex flex-col gap-6">
             <div className="flex items-center gap-4">
@@ -237,23 +252,33 @@ export default function CampaignDetailsPage() {
                         <Button
                             className="bg-primary"
                             onClick={handleLaunch}
-                            disabled={verification?.status === "PENDING"}
+                            disabled={pending}
                         >
-                            Launch Campaign
+                            {goesLiveOnApproval
+                                ? "Goes live on approval"
+                                : pending ? "Awaiting approval" : "Launch Campaign"}
                         </Button>
                     </div>
                 )}
             </div>
 
-            {campaign.status === "DRAFT" && verification?.status === "PENDING" && (
+            {campaign.status === "DRAFT" && pending && (
                 <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm">
                     <Clock className="h-5 w-5 shrink-0 text-amber-600" />
                     <div>
                         <p className="font-medium text-amber-900">Under review</p>
-                        <p className="text-amber-800">
-                            We&apos;re checking your business registration details. You can launch
-                            once they&apos;re approved; until then you can keep editing this draft.
-                        </p>
+                        {goesLiveOnApproval ? (
+                            <p className="text-amber-800">
+                                Details submitted. <em>{campaign.title}</em> will go live as soon
+                                as they&apos;re approved. Until then you can keep editing this draft.
+                            </p>
+                        ) : (
+                            <p className="text-amber-800">
+                                We&apos;re checking your business registration details. You can launch
+                                this campaign once they&apos;re approved; until then you can keep
+                                editing this draft.
+                            </p>
+                        )}
                     </div>
                 </div>
             )}
@@ -279,6 +304,7 @@ export default function CampaignDetailsPage() {
                 open={verifyOpen}
                 onOpenChange={setVerifyOpen}
                 onSubmitted={handleVerificationSubmitted}
+                campaignId={campaignId}
             />
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
