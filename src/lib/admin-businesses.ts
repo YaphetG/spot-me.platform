@@ -52,8 +52,4 @@ export function inviteBusinessOwner(id: string, email: string): Promise<AdminBus
     );
 }
 
-/** True while the business still belongs to an admin account (no owner invited). */
-export function isAdminOwned(business: AdminBusiness, adminUserId: string | undefined): boolean {
-    if (business.owner_role) return business.owner_role === "ADMIN";
-    return adminUserId !== undefined && business.owner_id === adminUserId;
-}
+export { isAdminOwned } from "@/lib/business-owner";
