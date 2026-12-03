@@ -17,6 +17,8 @@ export type BusinessVerificationStatus =
 export interface BusinessVerification {
     status: BusinessVerificationStatus;
     reason?: string | null;
+    /** The campaign that asked for verification; it launches on approval (M36). */
+    campaign_id?: string | null;
 }
 
 export interface RegistrationDetails {
@@ -35,10 +37,19 @@ export async function fetchBusinessVerification(): Promise<BusinessVerification>
     return (await res.json()) as BusinessVerification;
 }
 
+/**
+ * Submit the details. `campaignId` is the campaign whose Launch asked for
+ * them: the API launches it as soon as an admin approves (M36).
+ */
 export function submitRegistrationDetails(
-    details: RegistrationDetails
+    details: RegistrationDetails,
+    campaignId?: string
 ): Promise<BusinessVerification> {
-    return apiSend<BusinessVerification>("/businesses/verification", "POST", details);
+    return apiSend<BusinessVerification>(
+        "/businesses/verification",
+        "POST",
+        campaignId ? { ...details, campaign_id: campaignId } : details
+    );
 }
 
 /**

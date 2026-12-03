@@ -24,15 +24,19 @@ const EMPTY: RegistrationDetails = { legal_name: "", registration_number: "", co
 /**
  * Collects the business's registration details so an admin can verify it.
  * Shown at the first launch, and again to resubmit after a rejection.
+ * `campaignId` is the campaign whose Launch opened it; that campaign goes
+ * live as soon as the details are approved (M36).
  */
 export function BusinessVerificationDialog({
     open,
     onOpenChange,
     onSubmitted,
+    campaignId,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onSubmitted: (verification: BusinessVerification) => void;
+    campaignId?: string;
 }) {
     const [details, setDetails] = useState<RegistrationDetails>(EMPTY);
     const [submitting, setSubmitting] = useState(false);
@@ -56,7 +60,7 @@ export function BusinessVerificationDialog({
         setSubmitting(true);
         setError(null);
         try {
-            const verification = await submitRegistrationDetails(trimmed);
+            const verification = await submitRegistrationDetails(trimmed, campaignId);
             setDetails(EMPTY);
             onSubmitted(verification);
         } catch (err) {
