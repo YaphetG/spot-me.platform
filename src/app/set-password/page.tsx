@@ -17,6 +17,7 @@ import {
     FormMessage,
 } from "@/components/ui/form";
 import { Loader2 } from "lucide-react";
+import Link from "next/link";
 import {
     checkSetPasswordToken,
     setPassword,
@@ -24,7 +25,8 @@ import {
 } from "@/lib/influencer-invites";
 
 /**
- * Public landing page for the invite link an admin's manual-add sends (M28).
+ * Public landing page for the invite link an admin sends: to an influencer
+ * from manual-add (M28), or to a business owner (M21).
  *
  * No session is needed: the auth guard in auth-provider.tsx only covers
  * /admin and /business, and the single-use token is the only credential.
@@ -95,9 +97,18 @@ function SetPasswordForm() {
 
     if (outcome?.kind === "done") {
         return (
-            <CardContent>
-                <p className="text-center">
-                    Password set — sign in to the Paird app with this email.
+            // The token check doesn't say which kind of account this is
+            // (influencer or business owner), so point to both sign-ins.
+            <CardContent className="space-y-4 text-center">
+                <p className="font-medium">Password set.</p>
+                <p className="text-sm text-muted-foreground">
+                    Business owners: sign in to the business portal with this email.
+                </p>
+                <Button asChild className="w-full">
+                    <Link href="/login">Sign in to the business portal</Link>
+                </Button>
+                <p className="text-sm text-muted-foreground">
+                    Influencers: sign in to the Paird app with this email.
                 </p>
             </CardContent>
         );
@@ -171,7 +182,7 @@ export default function SetPasswordPage() {
                 <CardHeader className="space-y-1 text-center">
                     <CardTitle className="text-2xl font-bold tracking-tight">Set your password</CardTitle>
                     <CardDescription>
-                        Choose a password for your Spot.me influencer account.
+                        Choose a password for your Spot.me account.
                     </CardDescription>
                 </CardHeader>
                 {/* useSearchParams needs a Suspense boundary for static builds. */}
